@@ -16,7 +16,18 @@ public final class PermissionService {
             return false; // An installed but broken provider never grants access.
         }
     }
+    static boolean isAdminNode(String node){return node.equals("zian.gui.edit")||node.equals("zian.gui.reload");}
+    /** Admin nodes need OP 4 and no explicit LuckPerms FALSE; a TRUE or wildcard never grants them. */
+    static boolean adminDecision(boolean op4, LuckPermsLookup.Decision decision){return op4&&decision!=LuckPermsLookup.Decision.FALSE;}
+    interface Lookup { LuckPermsLookup.Decision get() throws ReflectiveOperationException; }
+    static boolean adminAllows(boolean op4, Lookup lookup){
+        try { return adminDecision(op4, lookup.get()); }
+        catch (ReflectiveOperationException | RuntimeException | LinkageError error) { return false; }
+    }
     public static boolean allows(ServerPlayer player, String node) {
+        if (isAdminNode(node)) {
+            return adminAllows(player.hasPermissions(4), () -> LuckPermsLookup.lookup(player, node));
+        }
         return evaluate(() -> {
             try {
                 var decision=LuckPermsLookup.lookup(player,node);
@@ -33,10 +44,8 @@ public final class PermissionService {
             }
         }, () -> defaultAllowed(node,player::hasPermissions));
     }
-    /** Edit and reload change commands that run with a clicking OP's level, so they need OP 4 by default. */
     static boolean defaultAllowed(String node,java.util.function.IntPredicate hasLevel){
-        boolean admin=node.equals("zian.gui.edit")||node.equals("zian.gui.reload");
-        return hasLevel.test(admin?4:2)||publicDefault(node)||java.util.Set.of("zian.gui.open","zian.gui.menu.principal","zian.gui.menu.viajes",
+        return hasLevel.test(isAdminNode(node)?4:2)||publicDefault(node)||java.util.Set.of("zian.gui.open","zian.gui.menu.principal","zian.gui.menu.viajes",
             "zian.gui.menu.pokemon","zian.gui.menu.actividades","zian.gui.menu.utilidades").contains(node);
     }
     private static boolean publicDefault(String node){return java.util.Set.of("zian.gui.button.gacha","zian.gui.button.quests","ziangts.use","ziangts.open","zianrct.medals","zianutilities.breeding.use","minecraft.command.ZianUtilities","minecraft.command.ZianGTS","minecraft.command.medals","minecraft.command.companions").contains(node);}

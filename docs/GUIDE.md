@@ -11,7 +11,7 @@ Press **Z**, `/ZianGui` or `/zgui`. Rebind the key in Minecraft Controls if anot
 1. Hold the desired icon item in your main hand. Run `/ZianGui edit` or choose **Editar** (Edit). `/ZianGui edit <menu-id>` edits another existing menu.
 2. Choose **Añadir** (Add) or select a button. Set displayed name, command, additional permission nodes and requirement help. Leave a new identifier empty to generate it. IDs use lowercase letters, numbers and underscores.
 3. Choose the held icon or preserve its current icon. The item is not consumed; only its type is copied, not its components/enchantments. Set its position and choose **Guardar** (Save). Position changes shift other buttons. **Eliminar** (Delete) needs confirmation. Up to 24 buttons per menu.
-4. Editor access needs `zian.gui.edit`; reload needs `zian.gui.reload`. On standalone NeoForge administration falls back to OP level 2. Explicit LuckPerms/Bukkit denials remain effective. Do not grant editing to normal players.
+4. Editor access needs `zian.gui.edit`; reload needs `zian.gui.reload`. Both require OP level 4 AND no explicit LuckPerms FALSE on that node; a LuckPerms TRUE or a wildcard (`*`, `zian.*`) does not grant them, and a LuckPerms failure denies. Without OP 4 a non-OP admin could put `op <player>` on a button and wait for an OP 4 to click it. Do not grant editing to normal players.
 
 ## Menu files and recovery
 
