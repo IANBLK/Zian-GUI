@@ -48,7 +48,7 @@ public final class MenuManager {
                     .executes(ctx -> MenuEditor.open(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "menu")) ? 1 : 0)))
             .then(Commands.literal("reload").requires(source ->
                 source.getEntity() instanceof ServerPlayer player
-                    ? PermissionService.allows(player, "zian.gui.reload") : source.hasPermission(2))
+                    ? PermissionService.allows(player, "zian.gui.reload") : source.hasPermission(4))
                 .executes(ctx -> reload(ctx.getSource()))));
         registerAliases(event);
     }

@@ -31,10 +31,12 @@ public final class PermissionService {
                 ZianGui.LOGGER.warn("[ZianGUI] Permission lookup failed; access denied.", error);
                 throw new IllegalStateException(error);
             }
-        }, () -> defaultAllowed(node,player.hasPermissions(2)));
+        }, () -> defaultAllowed(node,player::hasPermissions));
     }
-    static boolean defaultAllowed(String node,boolean operator){
-        return operator||publicDefault(node)||java.util.Set.of("zian.gui.open","zian.gui.menu.principal","zian.gui.menu.viajes",
+    /** Edit and reload change commands that run with a clicking OP's level, so they need OP 4 by default. */
+    static boolean defaultAllowed(String node,java.util.function.IntPredicate hasLevel){
+        boolean admin=node.equals("zian.gui.edit")||node.equals("zian.gui.reload");
+        return hasLevel.test(admin?4:2)||publicDefault(node)||java.util.Set.of("zian.gui.open","zian.gui.menu.principal","zian.gui.menu.viajes",
             "zian.gui.menu.pokemon","zian.gui.menu.actividades","zian.gui.menu.utilidades").contains(node);
     }
     private static boolean publicDefault(String node){return java.util.Set.of("zian.gui.button.gacha","zian.gui.button.quests","ziangts.use","ziangts.open","zianrct.medals","zianutilities.breeding.use","minecraft.command.ZianUtilities","minecraft.command.ZianGTS","minecraft.command.medals","minecraft.command.companions").contains(node);}
