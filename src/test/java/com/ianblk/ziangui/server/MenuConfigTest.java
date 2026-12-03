@@ -36,6 +36,16 @@ class MenuConfigTest {
         assertThrows(IllegalArgumentException.class, () -> MenuConfig.parse(json.replace("\"command\":", "\"as\":\"console\",\"command\":")));
         assertThrows(IllegalArgumentException.class, () -> MenuConfig.parse(json.replace("\"command\":\"spawn\"", "\"command\":\"spawn;op user\"")));
     }
+    @Test void formatVersionIsOptionalWrittenAndFutureOnesAreRejectedWithoutTouchingTheFile() throws Exception {
+        assertEquals("Prueba", MenuConfig.parse(json).title());
+        assertEquals("Prueba", MenuConfig.parse(json.replace("{\"id\":\"principal\"", "{\"formatVersion\":1,\"id\":\"principal\"")).title());
+        assertTrue(MenuConfig.json(MenuConfig.parse(json)).contains("\"formatVersion\": 1"));
+        String future = json.replace("{\"id\":\"principal\"", "{\"formatVersion\":2,\"id\":\"principal\"");
+        assertThrows(IllegalArgumentException.class, () -> MenuConfig.parse(future));
+        Files.writeString(directory.resolve("principal.json"), future);
+        assertThrows(java.io.IOException.class, () -> new MenuConfig().reload(directory));
+        assertEquals(future, Files.readString(directory.resolve("principal.json")));
+    }
     @Test void rejectsRepeatedButtonsAndMenus() throws Exception {
         var root = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
         root.getAsJsonArray("buttons").add(root.getAsJsonArray("buttons").get(0).deepCopy());
