@@ -40,6 +40,7 @@
   "ziangui.command.unconfirmed": "We could not confirm the action. Do not repeat it if it may have used items or coins; ask an administrator.",
   "ziangui.command.reloaded": "Zian GUI: %s menu(s) reloaded. Previous screens were closed.",
   "ziangui.command.reload_failed": "Reload not applied: %s",
+  "ziangui.command.load_failed": "Zian GUI menus failed to load and are disabled: %s",
   "ziangui.command.in_game": "Open Zian GUI in game.",
   "ziangui.menu.missing": "Menu not found or invalid configuration.",
   "ziangui.menu.no_permission": "You do not have permission to open this menu.",

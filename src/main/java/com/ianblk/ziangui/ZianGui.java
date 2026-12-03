@@ -21,6 +21,7 @@ public final class ZianGui {
         if (FMLEnvironment.dist == Dist.CLIENT) ZianGuiClient.init(modBus);
         modBus.addListener(GuiNetwork::register);
         NeoForge.EVENT_BUS.addListener(MenuManager::registerCommands);
+        NeoForge.EVENT_BUS.addListener(MenuManager::onLogin);
         NeoForge.EVENT_BUS.addListener(MenuManager::onLogout);
         NeoForge.EVENT_BUS.addListener(MenuManager::onStop);
         NeoForge.EVENT_BUS.addListener(MenuManager::onStart);

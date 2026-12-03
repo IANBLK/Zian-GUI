@@ -5,13 +5,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PermissionServiceTest {
     @Test void playerDefaultsDoNotRequireLuckPermsButAdministrationDoes(){
-        assertTrue(PermissionService.defaultAllowed("zian.gui.open",false));
-        assertTrue(PermissionService.defaultAllowed("zian.gui.menu.principal",false));
-        assertTrue(PermissionService.defaultAllowed("ziangts.open",false));
-        assertFalse(PermissionService.defaultAllowed("zian.gui.edit",false));
-        assertFalse(PermissionService.defaultAllowed("zian.gui.menu.private",false));
-        assertFalse(PermissionService.defaultAllowed("eternalcore.heal",false));
-        assertTrue(PermissionService.defaultAllowed("zian.gui.edit",true));
+        assertTrue(PermissionService.defaultAllowed("zian.gui.open",l->false));
+        assertTrue(PermissionService.defaultAllowed("zian.gui.menu.principal",l->false));
+        assertTrue(PermissionService.defaultAllowed("ziangts.open",l->false));
+        assertFalse(PermissionService.defaultAllowed("zian.gui.edit",l->false));
+        assertFalse(PermissionService.defaultAllowed("zian.gui.menu.private",l->false));
+        assertFalse(PermissionService.defaultAllowed("eternalcore.heal",l->false));
+        assertTrue(PermissionService.defaultAllowed("zian.gui.edit",l->true));
+    }
+    @Test void opLevel2DoesNotGetEditOrReloadWithoutExplicitNode(){
+        assertFalse(PermissionService.defaultAllowed("zian.gui.edit",l->l<=2));
+        assertFalse(PermissionService.defaultAllowed("zian.gui.reload",l->l<=2));
+        assertTrue(PermissionService.defaultAllowed("zian.gui.reload",l->l<=4));
+        assertTrue(PermissionService.defaultAllowed("eternalcore.heal",l->l<=2));
     }
     @Test void explicitDenialCannotBeOverriddenByOperatorFallback() {
         assertFalse(PermissionService.evaluate(() -> false, () -> true));

@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 /** Server-owned configuration. Only validated snapshots become visible to players. */
 public final class MenuConfig {
     public static final int MAX_BUTTONS = 24;
+    public static final int FORMAT_VERSION = 1;
     public record Action(String id, String label, String icon, List<String> permissions, String command, String requirement) {
         public Action(String id,String label,String icon,List<String> permissions,String command){this(id,label,icon,permissions,command,"");}
         public Action { permissions = List.copyOf(permissions); requirement=requirement==null?"":requirement; if(requirement.length()>160)throw new IllegalArgumentException("Ayuda demasiado larga"); }
@@ -57,6 +58,7 @@ public final class MenuConfig {
     }
     public static String json(Menu menu) {
         JsonObject root = new JsonObject();
+        root.addProperty("formatVersion", FORMAT_VERSION);
         root.addProperty("id", menu.id()); root.addProperty("title", menu.title()); root.addProperty("permission", menu.permission());
         JsonArray buttons = new JsonArray();
         for (Action a : menu.buttons()) {
@@ -108,7 +110,13 @@ public final class MenuConfig {
     public static Menu parse(String json) {
         validateJson(json);
         JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-        fields(root, Set.of("id", "title", "permission", "buttons"));
+        fields(root, Set.of("formatVersion", "id", "title", "permission", "buttons"));
+        if (root.has("formatVersion")) {
+            var v = root.get("formatVersion");
+            if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isNumber() || v.getAsDouble() != Math.floor(v.getAsDouble()) || v.getAsInt() < 1)
+                throw new IllegalArgumentException("formatVersion inválido");
+            if (v.getAsInt() > FORMAT_VERSION) throw new IllegalArgumentException("formatVersion " + v.getAsInt() + " es de una versión más nueva de Zian GUI");
+        }
         String id = identifier(string(root, "id", 32));
         String title = string(root, "title", 64);
         String permission = permission(string(root, "permission", 128));

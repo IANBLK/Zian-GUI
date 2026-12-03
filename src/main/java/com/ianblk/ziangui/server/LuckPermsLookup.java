@@ -8,16 +8,35 @@ import java.util.UUID;
 public final class LuckPermsLookup {
     private LuckPermsLookup() {}
 
+    private record Key(Object owner, String name, java.util.List<Class<?>> params) {}
+    private static final java.util.Map<Key, Object> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Reflection handles only; permission results are never cached. */
+    static Class<?> cls(ClassLoader loader, String name) throws ClassNotFoundException {
+        Key key = new Key(loader, name, null);
+        Object hit = CACHE.get(key);
+        if (hit != null) return (Class<?>) hit;
+        Class<?> found = loader == null ? Class.forName(name) : Class.forName(name, true, loader);
+        CACHE.put(key, found);
+        return found;
+    }
+    static java.lang.reflect.Method m(Class<?> owner, String name, Class<?>... params) throws NoSuchMethodException {
+        Key key = new Key(owner, name, java.util.List.of(params));
+        Object hit = CACHE.get(key);
+        if (hit != null) return (java.lang.reflect.Method) hit;
+        java.lang.reflect.Method found = owner.getMethod(name, params);
+        CACHE.put(key, found);
+        return found;
+    }
+
     public enum Decision { ABSENT, TRUE, FALSE, UNDEFINED }
 
     public static Decision lookup(ServerPlayer player, String node) throws ReflectiveOperationException {
         boolean modInstalled = ModList.get().isLoaded("luckperms");
         Object plugin = null;
         try {
-            Class<?> bukkit = Class.forName("org.bukkit.Bukkit");
-            Object manager = bukkit.getMethod("getPluginManager").invoke(null);
-            plugin = Class.forName("org.bukkit.plugin.PluginManager")
-                    .getMethod("getPlugin", String.class).invoke(manager, "LuckPerms");
+            Class<?> bukkit = cls(null, "org.bukkit.Bukkit");
+            Object manager = m(bukkit, "getPluginManager").invoke(null);
+            plugin = m(cls(null, "org.bukkit.plugin.PluginManager"), "getPlugin", String.class).invoke(manager, "LuckPerms");
         } catch (ClassNotFoundException ignored) {
             // Pure NeoForge has no Bukkit plugin manager.
         }
@@ -27,19 +46,15 @@ public final class LuckPermsLookup {
     }
 
     static Decision lookup(UUID playerId, ClassLoader loader, String node) throws ReflectiveOperationException {
-        Class<?> apiClass = Class.forName("net.luckperms.api.LuckPerms", true, loader);
-        Object api = Class.forName("net.luckperms.api.LuckPermsProvider", true, loader)
-                .getMethod("get").invoke(null);
-        Object users = apiClass.getMethod("getUserManager").invoke(api);
-        Object user = Class.forName("net.luckperms.api.model.user.UserManager", true, loader)
-                .getMethod("getUser", UUID.class).invoke(users, playerId);
+        Class<?> apiClass = cls(loader, "net.luckperms.api.LuckPerms");
+        Object api = m(cls(loader, "net.luckperms.api.LuckPermsProvider"), "get").invoke(null);
+        Object users = m(apiClass, "getUserManager").invoke(api);
+        Object user = m(cls(loader, "net.luckperms.api.model.user.UserManager"), "getUser", UUID.class).invoke(users, playerId);
         if (user == null) throw new IllegalStateException("LuckPerms user is unavailable");
-        Object cached = Class.forName("net.luckperms.api.model.PermissionHolder", true, loader)
-                .getMethod("getCachedData").invoke(user);
-        Object permissions = Class.forName("net.luckperms.api.cacheddata.CachedDataManager", true, loader)
-                .getMethod("getPermissionData").invoke(cached);
-        Object value = Class.forName("net.luckperms.api.cacheddata.CachedPermissionData", true, loader)
-                .getMethod("checkPermission", String.class).invoke(permissions, node);
+        Object cached = m(cls(loader, "net.luckperms.api.model.PermissionHolder"), "getCachedData").invoke(user);
+        Object permissions = m(cls(loader, "net.luckperms.api.cacheddata.CachedDataManager"), "getPermissionData").invoke(cached);
+        Object value = m(cls(loader, "net.luckperms.api.cacheddata.CachedPermissionData"), "checkPermission", String.class).invoke(permissions, node);
         return Decision.valueOf(value.toString());
     }
+
 }
