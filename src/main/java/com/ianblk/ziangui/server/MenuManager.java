@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 public final class MenuManager {
     private static MenuConfig CONFIG = new MenuConfig();
     private static final SessionGate GATE = new SessionGate();
+    private static volatile String loadError;
     private MenuManager() {}
     static MenuConfig configuration() { return CONFIG; }
     static java.nio.file.Path directory() { return FMLPaths.CONFIGDIR.get().resolve("zian_gui/menus"); }
@@ -59,12 +60,14 @@ public final class MenuManager {
     }
     public static void onStart(ServerStartingEvent event) {
         CONFIG = new MenuConfig(); GATE.clear(); MenuEditor.clear();
+        loadError = null;
         try { CONFIG.reload(FMLPaths.CONFIGDIR.get().resolve("zian_gui/menus")); }
-        catch (java.io.IOException error) { ZianGui.LOGGER.error("[ZianGUI] Menús desactivados: {}", error.getMessage()); }
+        catch (java.io.IOException error) { loadError = error.getMessage(); ZianGui.LOGGER.error("[ZianGUI] Menús desactivados: {}", error.getMessage()); }
     }
     private static int reload(net.minecraft.commands.CommandSourceStack source) {
         try {
             CONFIG.reload(FMLPaths.CONFIGDIR.get().resolve("zian_gui/menus"));
+            loadError = null;
             invalidate(source.getServer()); MenuEditor.invalidate(source.getServer());
             source.sendSuccess(() -> Component.translatableWithFallback("ziangui.command.reloaded", "Zian GUI: %s menú(s) recargados. Las pantallas anteriores se cerraron.", CONFIG.menus().size()), true);
             return 1;
@@ -121,6 +124,11 @@ public final class MenuManager {
         if (result != CommandBridge.Result.DISPATCHED) player.sendSystemMessage(com.ianblk.ziangui.Messages.format(result.message));
     }
     public static void closed(ServerPlayer player, long session) { GATE.close(player.getUUID(), session); }
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        String error = loadError;
+        if (error != null && event.getEntity() instanceof ServerPlayer player && PermissionService.allows(player, "zian.gui.reload"))
+            player.sendSystemMessage(Component.translatable("ziangui.command.load_failed", error).withStyle(net.minecraft.ChatFormatting.RED));
+    }
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { GATE.remove(event.getEntity().getUUID()); MenuEditor.remove(event.getEntity().getUUID()); }
     public static void onStop(ServerStoppedEvent event) { GATE.clear(); MenuEditor.clear(); }
 }
