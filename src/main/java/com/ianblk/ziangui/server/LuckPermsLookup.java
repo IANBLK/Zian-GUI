@@ -40,6 +40,26 @@ public final class LuckPermsLookup {
                 .getMethod("getPermissionData").invoke(cached);
         Object value = Class.forName("net.luckperms.api.cacheddata.CachedPermissionData", true, loader)
                 .getMethod("checkPermission", String.class).invoke(permissions, node);
-        return Decision.valueOf(value.toString());
+        return restrict(node, Decision.valueOf(value.toString()), () -> explicitNode(user, loader, node));
+    }
+
+    /** Wildcards (*, zian.*) never grant the admin nodes: a TRUE counts only if the exact node is set. */
+    static Decision restrict(String node, Decision decision, ExplicitCheck explicit) throws ReflectiveOperationException {
+        boolean admin = node.equals("zian.gui.edit") || node.equals("zian.gui.reload");
+        if (admin && decision == Decision.TRUE && !explicit.test()) return Decision.UNDEFINED;
+        return decision;
+    }
+    interface ExplicitCheck { boolean test() throws ReflectiveOperationException; }
+
+    private static boolean explicitNode(Object user, ClassLoader loader, String node) throws ReflectiveOperationException {
+        Class<?> holder = Class.forName("net.luckperms.api.model.PermissionHolder", true, loader);
+        Class<?> nodeType = Class.forName("net.luckperms.api.node.NodeType", true, loader);
+        Object options = holder.getMethod("getQueryOptions").invoke(user);
+        Object nodes = holder.getMethod("resolveInheritedNodes", nodeType, Class.forName("net.luckperms.api.query.QueryOptions", true, loader))
+                .invoke(user, nodeType.getField("PERMISSION").get(null), options);
+        Class<?> nodeClass = Class.forName("net.luckperms.api.node.Node", true, loader);
+        for (Object entry : (java.util.Collection<?>) nodes)
+            if (node.equals(nodeClass.getMethod("getKey").invoke(entry)) && Boolean.TRUE.equals(nodeClass.getMethod("getValue").invoke(entry))) return true;
+        return false;
     }
 }
