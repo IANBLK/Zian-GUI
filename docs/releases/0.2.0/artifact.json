@@ -1,0 +1,27 @@
+{
+  "name": "Zian GUI",
+  "projectId": 1727776,
+  "version": "0.2.0",
+  "jar": "zian-gui-0.2.0.jar",
+  "sha256": "13e4116ec5a2e1759496506f00c57d522754cc9046298641ffdc8a105adefc72",
+  "dependencies": {
+    "ziangui": [
+      {
+        "modId": "neoforge",
+        "type": "required",
+        "versionRange": "[21.1.228,21.2)",
+        "ordering": "NONE",
+        "side": "BOTH"
+      },
+      {
+        "modId": "minecraft",
+        "type": "required",
+        "versionRange": "[1.21.1]",
+        "ordering": "NONE",
+        "side": "BOTH"
+      }
+    ]
+  },
+  "license": "MIT",
+  "uploaded": false
+}
